@@ -32,20 +32,18 @@ UNSUPPORTED = re.compile(r"^(\s*[-*+]\s|\s*\d+[.)]\s|\s*>|\s*\||\s*```|###)")
 INDENT = "      "
 
 
-def latest_release_tag():
+def load_update_build():
     sys.dont_write_bytecode = True  # Loading update-build.py must not leave __pycache__ behind.
     spec = importlib.util.spec_from_file_location("update_build", ROOT / "scripts" / "update-build.py")
     update_build = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(update_build)
-    release, _ = update_build.latest_release()
-    return release["tag_name"]
+    return update_build
 
 
-def fetch_privacy(tag):
+def fetch_privacy(update_build, tag):
     url = f"https://raw.githubusercontent.com/{REPO}/refs/tags/{urllib.parse.quote(tag)}/PRIVACY.md"
     request = urllib.request.Request(url, headers={"User-Agent": "actualist-web"})
-    with urllib.request.urlopen(request, timeout=20) as response:
-        return response.read().decode("utf-8")
+    return update_build.fetch(request).decode("utf-8")
 
 
 def inline(text):
@@ -118,8 +116,10 @@ def main():
     if args.file:
         source, markdown = str(args.file), args.file.read_text(encoding="utf-8")
     else:
-        tag = latest_release_tag()
-        source, markdown = f"{REPO}@{tag}", fetch_privacy(tag)
+        update_build = load_update_build()
+        release, _ = update_build.latest_release()
+        tag = release["tag_name"]
+        source, markdown = f"{REPO}@{tag}", fetch_privacy(update_build, tag)
 
     page = PRIVACY_PAGE.read_text(encoding="utf-8")
     if not MARKERS.search(page):

@@ -58,7 +58,8 @@ extend the converter first.
 
 The `Update latest build` workflow runs it right after `update-build.py`. A
 failed privacy sync still lets the build line commit, then fails the run so the
-error shows up in GitHub's failure notice.
+error shows up in GitHub's failure notice. Both scripts retry a download three
+times when GitHub is overloaded or unreachable.
 
 ```sh
 python3 scripts/update-privacy.py                            # sync from the newest release
